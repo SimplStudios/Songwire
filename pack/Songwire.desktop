@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Songwire
+GenericName=Music Downloader
+Comment=An easy-to-use GUI for spotDL and yt-dlp, by SimplStudios
+Exec=AppRun
+Icon=Songwire
+Categories=AudioVideo;Audio;Network;
+Keywords=music;download;spotify;youtube;spotdl;yt-dlp;mp3;playlist;
+StartupWMClass=songwire
+Terminal=false
+StartupNotify=true

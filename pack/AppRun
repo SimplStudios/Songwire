@@ -1,0 +1,37 @@
+#!/bin/bash
+# Songwire AppImage launcher.
+#
+# The AppImage carries its own Python, PyGObject and GTK 3 (built against an old glibc, so it
+# runs on old and new distros alike). This script points all of that at the right place inside
+# the mounted AppImage and then starts Songwire. Nothing is installed on your computer.
+HERE="$(dirname "$(readlink -f "${0}")")"
+
+# Python and GTK libraries live inside the AppImage. The user's own tools (spotdl, yt-dlp,
+# ffmpeg, deno) are still looked up on the normal PATH, plus the usual user folders.
+export LD_LIBRARY_PATH="${HERE}/usr/lib${LD_LIBRARY_PATH:+:${LD_LIBRARY_PATH}}"
+export GI_TYPELIB_PATH="${HERE}/usr/lib/girepository-1.0"
+export GSETTINGS_SCHEMA_DIR="${HERE}/usr/share/glib-2.0/schemas"
+export XDG_DATA_DIRS="${HERE}/usr/share:${XDG_DATA_DIRS:-/usr/local/share:/usr/share}"
+export PATH="${HOME}/.local/bin:${HOME}/local/bin:${PATH}"
+
+# GTK finds its image loaders (PNG, JPEG, SVG) through a cache file that stores absolute paths.
+# An AppImage mounts at a different folder every launch, so the cache is rebuilt each time (~30 ms).
+RUNDIR="${XDG_RUNTIME_DIR:-${TMPDIR:-/tmp}}"
+PIXBUF_CACHE="${RUNDIR}/songwire-pixbuf-$(id -u).cache"
+if mkdir -p "$(dirname "${PIXBUF_CACHE}")" 2>/dev/null && [ -w "$(dirname "${PIXBUF_CACHE}")" ]; then
+  "${HERE}/usr/bin/gdk-pixbuf-query-loaders" "${HERE}"/usr/lib/gdk-pixbuf-2.0/2.10.0/loaders/*.so > "${PIXBUF_CACHE}" 2>/dev/null
+  export GDK_PIXBUF_MODULE_FILE="${PIXBUF_CACHE}"
+fi
+
+# Fonts: use the computer's own font setup plus the Inter font bundled inside the AppImage.
+FONTCONF="${RUNDIR}/songwire-fonts-$(id -u).conf"
+if [ -w "${RUNDIR}" ] 2>/dev/null || mkdir -p "${RUNDIR}" 2>/dev/null; then
+  if [ -f /etc/fonts/fonts.conf ]; then BASE_FONTCONF=/etc/fonts/fonts.conf; else BASE_FONTCONF="${HERE}/usr/etc/fonts/fonts.conf"; fi
+  printf '<?xml version="1.0"?>\n<!DOCTYPE fontconfig SYSTEM "fonts.dtd">\n<fontconfig>\n  <include ignore_missing="yes">%s</include>\n  <dir>%s</dir>\n  <dir>%s</dir>\n</fontconfig>\n' \
+    "${BASE_FONTCONF}" "${HERE}/usr/share/fonts" "${HOME}/.local/share/fonts" > "${FONTCONF}" 2>/dev/null
+  export FONTCONFIG_FILE="${FONTCONF}"
+fi
+
+# Make the window behave like a proper app for the taskbar.
+export GDK_BACKEND="${GDK_BACKEND:-x11}"
+exec "${HERE}/usr/bin/python3.12" "${HERE}/usr/share/songwire/songwire.py" "$@"

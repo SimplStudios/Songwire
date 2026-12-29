@@ -1,0 +1,6 @@
+build/
+*.AppImage
+__pycache__/
+*.pyc
+*.squashfs
+.DS_Store

@@ -1,0 +1,32 @@
+# GitHub Actions workflow: build the Songwire AppImage on every tagged release.
+#
+# It lives here, outside the hidden .github folder, so the first upload of this repository works with any token.
+# To switch it on (once, on github.com): Add file -> Create new file -> name it
+# .github/workflows/appimage.yml -> paste this whole file in -> commit.
+name: Build AppImage
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the AppImage
+        run: ./build-appimage.sh
+      - name: Upload as artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Songwire-AppImage
+          path: Songwire-*-x86_64.AppImage
+      - name: Attach to the release
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: Songwire-*-x86_64.AppImage
