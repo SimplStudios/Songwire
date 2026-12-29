@@ -4,15 +4,21 @@
 set -e
 cd "$(dirname "$0")"
 app="$HOME/.local/share/songwire"
-icons="$HOME/.local/share/icons/hicolor/scalable/apps"
+icons="$HOME/.local/share/icons/hicolor"
 menu="$HOME/.local/share/applications"
-mkdir -p "$app" "$icons" "$menu"
+mkdir -p "$app" "$icons/scalable/apps" "$menu"
 cp songwire.py icon.svg "$app/"
+rm -rf "$app/fonts" "$app/tutorial" "$app/icons"
 cp -r fonts "$app/fonts"
-cp icon.svg "$icons/songwire.svg"
+[ -d tutorial ] && cp -r tutorial "$app/tutorial"
+[ -d icons ] && cp -r icons "$app/icons"
+cp icon.svg "$icons/scalable/apps/songwire.svg"
+cp icon.svg "$icons/scalable/apps/Songwire.svg"
 if [ -d icons/hicolor ]; then
-  mkdir -p "$HOME/.local/share/icons"
-  cp -r icons/hicolor/. "$HOME/.local/share/icons/" 2>/dev/null || true
+  cp -r icons/hicolor/. "$icons/" 2>/dev/null || true
+fi
+if command -v gtk-update-icon-cache >/dev/null 2>&1; then
+  gtk-update-icon-cache -f -t "$icons" 2>/dev/null || true
 fi
 if ! python3 -c "import gi; gi.require_version('Gtk','3.0'); from gi.repository import Gtk" 2>/dev/null; then
   echo "Songwire needs PyGObject and GTK 3. On Debian/Ubuntu/Mint run:"
@@ -31,6 +37,9 @@ Categories=AudioVideo;Audio;Network;
 StartupWMClass=songwire
 Terminal=false
 END
+if command -v update-desktop-database >/dev/null 2>&1; then
+  update-desktop-database "$menu" 2>/dev/null || true
+fi
 rm -f "$menu/spotdlplus.desktop"
 echo "Installed! Find Songwire in your applications menu."
 echo "Next: open Setup inside Songwire and press 'Install missing'."

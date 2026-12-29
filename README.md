@@ -1,4 +1,4 @@
-# Songwire
+# Songwire by SimplStudios
 
 **An easy-to-use GUI for spotDL and yt-dlp on Linux.**
 
@@ -11,7 +11,7 @@ or [yt-dlp](https://github.com/yt-dlp/yt-dlp), watches what they say, and explai
 
 <p align="center"><img src="docs/screenshot-ytdlp.png" alt="Songwire in yt-dlp mode" width="49%"></p>
 
-<sub>Left: the main window. Right: the same window in yt-dlp mode (red).</sub>
+<sub>Left: the main window. Right: the same window in yt-dlp mode.</sub>
 
 > Songwire is for saving music and videos **you have the right to save**. Please read the
 > [disclaimers](#disclaimers-please-read-these) before using it.
@@ -20,15 +20,15 @@ or [yt-dlp](https://github.com/yt-dlp/yt-dlp), watches what they say, and explai
 
 ## Why Songwire?
 
-- **Two engines, one remote.** spotDL (green) is brilliant at Spotify links and perfect tags.
-  yt-dlp (red) does audio *and* video straight from YouTube. Switch at the top left any time; the icon changes colour so you always know which one is driving.
+- **Two engines, one remote.** spotDL is brilliant at Spotify links and perfect tags.
+  yt-dlp does audio *and* video straight from YouTube. Switch at the top left any time.
 - **It refuses to fail silently.** If spotDL, FFmpeg or Deno are missing, Songwire will not start a download. It tells you exactly what is missing and offers to install it.
 - **No mysteries.** Simple view shows pictures and plain words. Terminal view shows every line in green on black. Press `Ctrl+C` to copy the log (it never stops a download).
 - **Confirm before downloading.** Playlist name, file naming, order, how many songs at a time, where to save, which song to start from. Change the defaults in Settings.
 - **Pick up where you left off.** Already-downloaded songs are skipped automatically, in both engines. Re-run a playlist and only the new songs come down.
 - **Patient by design.** Slow network? YouTube being fussy? Songwire keeps waiting and tells you what is going on. It never gives up on a download because of a timer.
 - **Knows your machine.** "Songs at a time" is picked from your CPU and memory. While it works, it shows a true fact about your computer every ten seconds.
-- **For nerds, when you want it.** Advanced mode shows the exact command, lets you add arguments, proxy, cookies, run your own scripts. It warns you first.
+- **Advanced options when you need them.** Advanced mode shows the exact command, lets you add arguments, proxy, cookies, run your own scripts. It warns you first.
 - **Nothing phones home.** No accounts, no telemetry. The only network calls are the look-ups the tools themselves need.
 
 ## Getting Songwire
@@ -94,7 +94,7 @@ In yt-dlp mode, Spotify links are read by spotDL for you, so install spotDL too 
 - **Songs at a time:** Automatic follows your machine. Drop to 1 or 2 if downloads start failing.
 - **Details style:** Simple (pictures and plain words) or Terminal (green on black, every line). Also toggled above the log.
 - **Accent colour:** follows the engine (green for spotDL, red for yt-dlp) unless you pick your own in Look.
-- **Advanced (nerds only):** the exact command Songwire will run, extra arguments for either tool, environment variables, proxy, a cookies file, log level, an archive of downloaded songs, and a script runner. Scripts get `$SONGWIRE_ENGINE`, `$SONGWIRE_DEST`, `$SONGWIRE_LINKS`, `$SONGWIRE_ARCHIVE`, `$SONGWIRE_ENGINE_CMD` and `$SONGWIRE_THREADS`, and your tools on `PATH`. See `examples/`.
+- **Advanced:** the exact command Songwire will run, extra arguments for either tool, environment variables, proxy, a cookies file, log level, an archive of downloaded songs, and a script runner. Scripts get `$SONGWIRE_ENGINE`, `$SONGWIRE_DEST`, `$SONGWIRE_LINKS`, `$SONGWIRE_ARCHIVE`, `$SONGWIRE_ENGINE_CMD` and `$SONGWIRE_THREADS`, and your tools on `PATH`. See `examples/`.
 
 ## Building the AppImage yourself
 
@@ -125,7 +125,7 @@ Reset everything from **Advanced → Reset everything**, or just delete those fo
 
 | You see | What it means | What to do |
 |---|---|---|
-| "YouTube wants this device to prove it is human" | YouTube is rate-limiting your network. | Wait a few minutes, or (nerds) export a `cookies.txt` from a signed-in browser and set it in Advanced. |
+| "YouTube wants this device to prove it is human" | YouTube is rate-limiting your network. | Wait a few minutes, or export a `cookies.txt` from a signed-in browser and set it in Advanced. |
 | "Songwire can't download yet" | A required tool is missing. | Press **Open Setup**, then **Install missing**. |
 | The bar says "No progress for a while" | The network or YouTube is slow. | Nothing. Songwire keeps waiting and carries on when it can. |
 | A song shows a red cross | That one song is private, blocked or gone. | Nothing to fix; the rest continue. The reason is in the details. |

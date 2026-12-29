@@ -11,8 +11,8 @@ The big one. SpotDL Plus grows up, gets a proper name, and learns a second engin
 
 - **New name, new home.** SpotDL Plus is now **Songwire by SimplStudios**. The icon you liked stays exactly as it was;
   it just turns red when you switch to yt-dlp, so the top-left corner always tells you which engine is driving.
-- **yt-dlp mode.** Switch engines at the top left. spotDL (green) is for Spotify links and perfect tags.
-  yt-dlp (red) does audio *and* video straight from YouTube: MP3, M4A, Opus, FLAC, or MP4/MKV/WebM in any quality up to 4K.
+- **yt-dlp mode.** Switch engines at the top left. spotDL is for Spotify links and perfect tags.
+  yt-dlp does audio *and* video straight from YouTube: MP3, M4A, Opus, FLAC, or MP4/MKV/WebM in any quality up to 4K.
   Each engine has its own settings. Spotify links work in yt-dlp mode too (spotDL reads them for you).
 - **The endless "Finding songs…" is gone.** The real cause was boring: YouTube now refuses to download anything without a
   JavaScript runtime called **Deno**, and the old app never checked for it. spotDL would sit there, producing nothing.
@@ -39,7 +39,7 @@ The big one. SpotDL Plus grows up, gets a proper name, and learns a second engin
 - **Settings for tags and cover art.** Switch either off per engine. There is also a performance profile (Gentle, Balanced, Speed demon)
   and toggles for facts, celebration and notifications.
 - **Better time estimates.** Based on how long the last twelve songs actually took. Shows hours once a job crosses an hour.
-- **Advanced, for nerds only.** It warns you first. Inside: the exact command Songwire will run, extra arguments for either tool,
+- **Advanced options.** It warns you first. Inside: the exact command Songwire will run, extra arguments for either tool,
   environment variables, proxy, cookies file, log level, a raw-output switch, the archive of downloaded songs, yt-dlp player
   clients, concurrent fragments, retries and rate limits, and a script runner with import, download and edit. Have fun.
 - **AppImage.** One file, 69 MB, carries its own Python and GTK. Runs on old and new distros alike. Also: a GitHub repo, a README,

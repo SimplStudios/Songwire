@@ -59,9 +59,12 @@ mkdir -p "${APPDIR}/usr/share/songwire" "${APPDIR}/usr/share/icons/hicolor/scala
 cp -a "${ENV}/." "${APPDIR}/usr/"
 cp songwire.py icon.svg "${APPDIR}/usr/share/songwire/"
 cp -r fonts "${APPDIR}/usr/share/songwire/fonts"
+[ -d tutorial ] && cp -r tutorial "${APPDIR}/usr/share/songwire/tutorial"
 mkdir -p "${APPDIR}/usr/share/fonts/songwire" && cp fonts/*.ttf "${APPDIR}/usr/share/fonts/songwire/"   # Inter from the first launch
 cp -r icons/. "${APPDIR}/usr/share/icons/"
+cp icon.svg "${APPDIR}/usr/share/icons/hicolor/scalable/apps/songwire.svg"
 cp icon.svg "${APPDIR}/usr/share/icons/hicolor/scalable/apps/Songwire.svg"
+cp icon.svg "${APPDIR}/songwire.svg"
 cp icon.svg "${APPDIR}/Songwire.svg"
 cp pack/AppRun "${APPDIR}/AppRun"
 cp pack/Songwire.desktop "${APPDIR}/Songwire.desktop"
@@ -78,9 +81,12 @@ import gi
 gi.require_version("GdkPixbuf", "2.0")
 from gi.repository import GdkPixbuf
 for px in (16, 32, 48, 128, 256, 512):
-    out = f"build/Songwire.AppDir/usr/share/icons/hicolor/{px}x{px}/apps/Songwire.png"
-    GdkPixbuf.Pixbuf.new_from_file_at_scale("icon.svg", px, px, True).savev(out, "png", [], [])
-GdkPixbuf.Pixbuf.new_from_file_at_scale("icon.svg", 256, 256, True).savev("build/Songwire.AppDir/Songwire.png", "png", [], [])
+    pb = GdkPixbuf.Pixbuf.new_from_file_at_scale("icon.svg", px, px, True)
+    pb.savev(f"build/Songwire.AppDir/usr/share/icons/hicolor/{px}x{px}/apps/songwire.png", "png", [], [])
+    pb.savev(f"build/Songwire.AppDir/usr/share/icons/hicolor/{px}x{px}/apps/Songwire.png", "png", [], [])
+pb256 = GdkPixbuf.Pixbuf.new_from_file_at_scale("icon.svg", 256, 256, True)
+pb256.savev("build/Songwire.AppDir/songwire.png", "png", [], [])
+pb256.savev("build/Songwire.AppDir/Songwire.png", "png", [], [])
 print("icons rendered")
 PY
 cp "${BUILD}/loaders.cache" "${APPDIR}/usr/lib/gdk-pixbuf-2.0/2.10.0/loaders.cache"

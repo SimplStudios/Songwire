@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="480" height="160" viewBox="0 0 480 160">
+  <rect x="8" y="8" width="464" height="144" rx="16" fill="#f4f4f6" stroke="#dedee4" stroke-width="1.5"/>
+  <rect x="28" y="28" width="198" height="104" rx="12" fill="#ffffff" stroke="#d0d0d8" stroke-width="1.5"/>
+  <text x="127" y="58" font-family="sans-serif" font-size="16" font-weight="bold" fill="#1d1d1f" text-anchor="middle">spotDL</text>
+  <text x="127" y="80" font-family="sans-serif" font-size="11.5" fill="#55555c" text-anchor="middle">Best for Spotify links</text>
+  <text x="127" y="98" font-family="sans-serif" font-size="11" fill="#6e6e76" text-anchor="middle">Audio with full metadata,</text>
+  <text x="127" y="114" font-family="sans-serif" font-size="11" fill="#6e6e76" text-anchor="middle">cover art, and lyrics</text>
+  <rect x="254" y="28" width="198" height="104" rx="12" fill="#ffffff" stroke="#d0d0d8" stroke-width="1.5"/>
+  <text x="353" y="58" font-family="sans-serif" font-size="16" font-weight="bold" fill="#1d1d1f" text-anchor="middle">yt-dlp</text>
+  <text x="353" y="80" font-family="sans-serif" font-size="11.5" fill="#55555c" text-anchor="middle">Best for YouTube links</text>
+  <text x="353" y="98" font-family="sans-serif" font-size="11" fill="#6e6e76" text-anchor="middle">Audio and video up to 4K,</text>
+  <text x="353" y="114" font-family="sans-serif" font-size="11" fill="#6e6e76" text-anchor="middle">chapters, and subtitles</text>
+</svg>

@@ -75,7 +75,7 @@ NOISE = (re.compile(r"Failed to fetch secrets", re.I), re.compile(r"Falling back
 EXPLAIN = [
     (re.compile(r"confirm you'?re not a bot|Sign in to confirm", re.I),
      "YouTube wants this device to prove it is human.",
-     "Wait a few minutes and try again, or (nerds only) give Songwire a cookies file in Advanced."),
+     "Wait a few minutes and try again, or add a cookies.txt file in Advanced."),
     (re.compile(r"No supported JavaScript runtime|require Deno|download-deno", re.I),
      "Deno is missing, and YouTube refuses to download without it.", "Open Setup and install Deno."),
     (re.compile(r"This video is unavailable|Video unavailable|is private|Private video|removed by the uploader", re.I),
@@ -93,7 +93,7 @@ EXPLAIN = [
     (re.compile(r"Unsupported URL|is not a valid URL", re.I),
      "The tool does not understand that link.", "Paste a Spotify or YouTube link."),
     (re.compile(r"Spotify.*rate.?limit|Spotify is rate|SpotifyException|Failed to get Spotify|invalid_client|Could not initialize Spotify", re.I),
-     "Spotify is refusing anonymous requests for a while.", "Wait a few minutes, or (nerds only) add Spotify API keys in Advanced."),
+     "Spotify is refusing anonymous requests for a while.", "Wait a few minutes, or add Spotify API credentials in Advanced."),
     (re.compile(r"LookupError: No results found|No results found for song", re.I),
      "The song was not found on YouTube Music or YouTube.", "Try a YouTube link to the exact video instead."),
     (re.compile(r"ExtractorError|Unable to extract|nsig extraction failed|Sign in", re.I),
@@ -156,7 +156,7 @@ def host_python():
 
 
 def engine_icon(engine):
-    """Same icon, recoloured per engine: green for spotDL, red for yt-dlp."""
+    """Return a cached icon tinted to match the active engine."""
     os.makedirs(CACHE, exist_ok=True)
     path = os.path.join(CACHE, f"icon-{engine}.svg")
     try:
@@ -183,29 +183,69 @@ def version_of(cmd):
 
 
 def dependencies(engine):
-    """What this engine needs. 'required' items stop a download; optional ones just make life nicer."""
+    """What this engine needs. 'required' items stop a download; optional ones add extra features."""
     items = []
     if engine == "spotdl":
-        items.append({"id": "spotdl", "title": "spotDL", "required": True,
-                      "why": "Reads Spotify links and tags your songs properly.", "install": "spotdl", "ver": ["spotdl", "--version"]})
+        items.append({
+            "id": "spotdl", "title": "spotDL", "required": True,
+            "why": "Reads Spotify links and tags your songs properly.",
+            "details": "spotDL looks up tracks, albums, and playlists from Spotify, finds matching audio on YouTube Music or YouTube, and writes complete tags (title, artist, album, track number, and cover art) into each file.",
+            "without": "Songwire cannot download Spotify links in spotDL mode.",
+            "cmds": "pipx install spotdl\n# or without pipx:\npip install --user spotdl",
+            "install": "spotdl", "ver": ["spotdl", "--version"],
+        })
     else:
-        items.append({"id": "yt-dlp", "title": "yt-dlp", "required": True,
-                      "why": "Downloads songs and videos from YouTube.", "install": "ytdlp", "ver": ["yt-dlp", "--version"]})
+        items.append({
+            "id": "yt-dlp", "title": "yt-dlp", "required": True,
+            "why": "Downloads songs and videos from YouTube.",
+            "details": "yt-dlp fetches audio and video directly from YouTube and YouTube Music. In Songwire it supports MP3, M4A, Opus, and FLAC audio plus MP4, MKV, and WebM video up to 4K, with optional chapters and subtitles.",
+            "without": "Songwire cannot download anything in yt-dlp mode.",
+            "cmds": "pipx install yt-dlp\n# or without pipx:\nsudo apt install yt-dlp   # Debian/Ubuntu/Mint\nsudo dnf install yt-dlp   # Fedora\nsudo pacman -S yt-dlp     # Arch",
+            "install": "ytdlp", "ver": ["yt-dlp", "--version"],
+        })
     items += [
-        {"id": "ffmpeg", "title": "FFmpeg", "required": True, "why": "Converts and tags every file.",
-         "install": "ffmpeg", "ver": ["ffmpeg", "-version"]},
-        {"id": "deno", "title": "Deno", "required": True,
-         "why": "YouTube demands a JavaScript runtime. Without Deno, both spotDL and yt-dlp get refused.",
-         "install": "deno", "ver": ["deno", "--version"]},
-        {"id": "notify-send", "title": "Desktop notifications", "required": False,
-         "why": "Lets Songwire tell you when a download finishes.", "install": "", "ver": None},
-        {"id": "pipx", "title": "pipx", "required": False,
-         "why": "Cleaner installs for spotDL and yt-dlp. Without it Songwire uses a private Python environment instead.",
-         "install": "", "ver": None},
+        {
+            "id": "ffmpeg", "title": "FFmpeg", "required": True,
+            "why": "Converts and tags every file.",
+            "details": "FFmpeg is the open source audio and video toolkit that converts downloaded streams into MP3, M4A, FLAC, MP4, or MKV, merges video and audio tracks, and embeds metadata tags and cover art.",
+            "without": "Downloads cannot be converted to your chosen format or tagged.",
+            "cmds": "sudo apt install ffmpeg   # Debian/Ubuntu/Mint\nsudo dnf install ffmpeg   # Fedora\nsudo pacman -S ffmpeg     # Arch",
+            "install": "ffmpeg", "ver": ["ffmpeg", "-version"],
+        },
+        {
+            "id": "deno", "title": "Deno", "required": True,
+            "why": "JavaScript runtime required by YouTube.",
+            "details": "YouTube uses JavaScript challenges to serve media URLs. Both yt-dlp and spotDL rely on a JavaScript runtime like Deno to solve those challenges reliably.",
+            "without": "YouTube frequently rejects downloads with extraction errors.",
+            "cmds": "Use the Install Deno button in Setup, or install Deno from https://deno.com",
+            "install": "deno", "ver": ["deno", "--version"],
+        },
+        {
+            "id": "notify-send", "title": "Desktop notifications", "required": False,
+            "why": "Shows a system notification when a download finishes.",
+            "details": "notify-send (part of libnotify) lets Songwire display a native desktop notification when a playlist or file copy finishes while the window is in the background.",
+            "without": "Songwire still works completely; you just won't get pop-up desktop notifications.",
+            "cmds": "sudo apt install libnotify-bin   # Debian/Ubuntu/Mint\nsudo dnf install libnotify       # Fedora\nsudo pacman -S libnotify         # Arch",
+            "install": "", "ver": None,
+        },
+        {
+            "id": "pipx", "title": "pipx", "required": False,
+            "why": "Installs spotDL and yt-dlp in isolated environments.",
+            "details": "pipx keeps Python command-line tools like spotDL and yt-dlp cleanly isolated from your system Python packages. If pipx isn't installed, Songwire creates a private virtual environment inside ~/.local/share/songwire/venv.",
+            "without": "Songwire falls back to a private Python virtual environment (requires python3-venv).",
+            "cmds": "sudo apt install pipx   # Debian/Ubuntu/Mint\nsudo dnf install pipx   # Fedora\nsudo pacman -S python-pipx   # Arch",
+            "install": "", "ver": None,
+        },
     ]
     if engine == "ytdlp":
-        items.append({"id": "AtomicParsley", "title": "AtomicParsley", "required": False,
-                      "why": "Only needed to paste cover art into M4A and MP4 files.", "install": "", "ver": None})
+        items.append({
+            "id": "AtomicParsley", "title": "AtomicParsley", "required": False,
+            "why": "Embeds cover art inside M4A and MP4 files.",
+            "details": "AtomicParsley handles artwork tags inside MPEG-4 containers (.m4a and .mp4). MP3, FLAC, and Opus don't need it.",
+            "without": "M4A and MP4 downloads still work, just without embedded cover art.",
+            "cmds": "sudo apt install atomicparsley   # Debian/Ubuntu/Mint\nsudo dnf install AtomicParsley   # Fedora\nsudo pacman -S atomicparsley     # Arch",
+            "install": "", "ver": None,
+        })
     for d in items:
         d["path"] = deno_path() if d["id"] == "deno" else (shutil.which(d["id"]) or "")
         d["ok"] = bool(d["path"])
@@ -309,7 +349,9 @@ def spotdl_command(c, adv, queries, threads, m3u, archive, errors, binary="spotd
     if m3u: cmd += ["--m3u", m3u]
     if adv["proxy"]: cmd += ["--proxy", adv["proxy"]]
     if adv["cookies"]: cmd += ["--cookie-file", adv["cookies"]]
-    if adv["extra_spotdl"]: cmd += shlex.split(adv["extra_spotdl"])
+    if adv["extra_spotdl"]:
+        try: cmd += shlex.split(adv["extra_spotdl"])
+        except ValueError: pass
     return cmd
 
 
@@ -339,7 +381,9 @@ def ytdlp_command(c, adv, urls, archive, binary="yt-dlp"):
     if adv["ratelimit"]: cmd += ["--limit-rate", adv["ratelimit"]]
     if adv["proxy"]: cmd += ["--proxy", adv["proxy"]]
     if adv["cookies"]: cmd += ["--cookies", adv["cookies"]]
-    if adv["extra_ytdlp"]: cmd += shlex.split(adv["extra_ytdlp"])
+    if adv["extra_ytdlp"]:
+        try: cmd += shlex.split(adv["extra_ytdlp"])
+        except ValueError: pass
     return cmd + urls
 
 
@@ -417,7 +461,7 @@ def merge_m3u(path, lines):
 
 import gi
 gi.require_version("Gtk", "3.0")
-from gi.repository import Gtk, Gdk, GdkPixbuf, GLib, Gio  # noqa: E402
+from gi.repository import Gtk, Gdk, GdkPixbuf, GLib, Gio, Pango  # noqa: E402
 
 
 def pill(label=None, classes=(), icon=None, tooltip=None):
@@ -431,7 +475,7 @@ def pill(label=None, classes=(), icon=None, tooltip=None):
         img = Gtk.Image.new_from_icon_name(icon, Gtk.IconSize.MENU); img.set_pixel_size(16)
         box.pack_start(img, False, False, 0)
         lbl = Gtk.Label(label=label, xalign=0)
-        if label == "Advanced": lbl.set_markup("Advanced <span size='8000' color='#888'>(nerds)</span>")
+        pass
         box.pack_start(lbl, False, False, 0)
         b.add(box)
     else:
@@ -448,26 +492,71 @@ def mark_active(buttons, key):
 class App(Gtk.Window):
     def __init__(self):
         super().__init__(title=f"{APP} by {VENDOR}")
-        self.set_default_size(1060, 740)
-        icons = [p for p in (self.pixbuf(engine_icon("spotdl"), s) for s in (48, 128, 256)) if p]
-        if icons: self.set_icon_list(icons)
         self.load_cfg()
-        if os.path.isdir(os.path.join(HERE, "icons")): Gtk.IconTheme.get_default().prepend_search_path(os.path.join(HERE, "icons"))
+        if os.path.isdir(os.path.join(HERE, "icons")):
+            Gtk.IconTheme.get_default().prepend_search_path(os.path.join(HERE, "icons"))
+        self.set_resizable(True)
+        # Fit comfortably inside the user's actual screen workarea instead of overflowing
+        win_w, win_h = 940, 620
+        try:
+            display = Gdk.Display.get_default()
+            mon = display.get_primary_monitor() or (display.get_monitor(0) if display.get_n_monitors() else None)
+            if mon:
+                wa = mon.get_workarea()
+                win_w = max(720, min(960, wa.width - 80))
+                win_h = max(480, min(640, wa.height - 80))
+        except Exception:
+            pass
+        self.set_default_size(win_w, win_h)
+        self.set_size_request(700, 460)
+        self.update_window_icons(self.cfg["engine"])
         self.m = machine()
         self.proc, self.thread, self.running, self.stopped = None, None, False, False
         self.w, self.pages, self.nav, self.songs = {}, {}, {}, {}
+        self.tool_filter = "all"
         self.done = self.total = 0
         self.frac, self.stamps, self.stage, self.list_name = 0.0, [], "", ""
-        self.fails, self.skipped, self.files_new, self.shown_facts = [], 0, [], []
+        self.fail_list, self.skipped, self.files_new, self.shown_facts = [], 0, [], []
         self.style = Gtk.CssProvider()
         Gtk.StyleContext.add_provider_for_screen(Gdk.Screen.get_default(), self.style, 600)
 
-        head = Gtk.HeaderBar(title=APP, subtitle="by SimplStudios", show_close_button=True, has_subtitle=True)
+        head = Gtk.HeaderBar(title=APP, subtitle=f"by {VENDOR}", show_close_button=True, has_subtitle=True)
         head.get_style_context().add_class("titlebar")
-        head.props.spacing = 0
-        self.head_title = Gtk.Label(label=f"{APP}  ·  spotDL mode")
+        head.set_decoration_layout(":minimize,maximize,close")
+        head.props.spacing = 6
+        self.head_title = Gtk.Label(label=f"{APP}  ·  {'spotDL' if self.cfg['engine'] == 'spotdl' else 'yt-dlp'} mode", ellipsize=Pango.EllipsizeMode.END)
         self.head_title.get_style_context().add_class("head-title")
         head.set_custom_title(self.head_title)
+
+        # Working Help / Tutorial button and App Icon menu button in top right
+        help_btn = Gtk.Button(label="?", relief=Gtk.ReliefStyle.NONE, tooltip_text="Open the Songwire guide")
+        help_btn.get_style_context().add_class("head-icon-btn")
+        help_btn.set_focus_on_click(False)
+        help_btn.connect("clicked", lambda *_: self.tour())
+        head.pack_end(help_btn)
+
+        self.top_icon_img = Gtk.Image()
+        self.top_icon_img.set_pixel_size(20)
+        top_pb = self.pixbuf(engine_icon(self.cfg["engine"]), 20)
+        if top_pb: self.top_icon_img.set_from_pixbuf(top_pb)
+        menu_btn = Gtk.MenuButton(relief=Gtk.ReliefStyle.NONE, tooltip_text="Songwire menu")
+        menu_btn.get_style_context().add_class("head-icon-btn")
+        menu_btn.set_focus_on_click(False)
+        menu_btn.add(self.top_icon_img)
+        menu = Gtk.Menu()
+        for label, cb in (
+            ("Tutorial / Guide", lambda: self.tour()),
+            ("Setup & Tools", lambda: self.go("setup")),
+            ("Settings", lambda: self.go("settings")),
+            ("About Songwire", lambda: self.about()),
+            ("Quit", lambda: self.closing()),
+        ):
+            mi = Gtk.MenuItem(label=label)
+            mi.connect("activate", lambda _, fn=cb: fn())
+            menu.append(mi)
+        menu.show_all()
+        menu_btn.set_popup(menu)
+        head.pack_end(menu_btn)
         self.set_titlebar(head)
 
         self.overlay = Gtk.Overlay()
@@ -544,6 +633,7 @@ class App(Gtk.Window):
             elif isinstance(w, Gtk.Switch): val = w.get_active()
             elif isinstance(w, Gtk.ComboBoxText): val = w.get_active_id() or ""
             elif isinstance(w, Gtk.SpinButton): val = str(int(w.get_value()))
+            elif isinstance(w, Gtk.FileChooserButton): val = w.get_filename() or ""
             else: continue
             if "." in key:
                 section, name = key.split(".", 1); self.cfg[section][name] = val
@@ -561,6 +651,16 @@ class App(Gtk.Window):
     def pixbuf(self, path, px):
         try: return GdkPixbuf.Pixbuf.new_from_file_at_scale(path, px, px, True)
         except (GLib.Error, OSError): return None
+
+    def update_window_icons(self, engine):
+        path = engine_icon(engine)
+        icons = [p for p in (self.pixbuf(path, s) for s in (16, 32, 48, 128, 256)) if p]
+        if icons:
+            self.set_icon_list(icons)
+            Gtk.Window.set_default_icon_list(icons)
+        if hasattr(self, "top_icon_img"):
+            pb = self.pixbuf(path, 20)
+            if pb: self.top_icon_img.set_from_pixbuf(pb)
 
     def accent(self):
         a = self.cfg["accent"]
@@ -580,6 +680,8 @@ class App(Gtk.Window):
         window, stack, textview text, menu, list, list row {{ background: {bg}; color: {fg}; }}
         headerbar.titlebar {{ background: {bg}; color: {fg}; border: none; box-shadow: none; min-height: 34px; }}
         .head-title {{ font-size: 10pt; font-weight: bold; color: {dim}; letter-spacing: .3px; }}
+        button.head-icon-btn {{ background: transparent; padding: 4px 8px; border-radius: 8px; min-width: 28px; min-height: 28px; }}
+        button.head-icon-btn:hover {{ background: {card}; box-shadow: none; }}
         .sidebar {{ background: {side}; border-right: 1px solid {border}; }}
         .brand-title {{ font-size: 15pt; font-weight: bold; }}
         .brand-sub {{ font-size: 9pt; color: {dim}; }}
@@ -612,7 +714,9 @@ class App(Gtk.Window):
         button.seg {{ border-radius: 8px; padding: 5px 10px; }}
         button.seg.active {{ background: {a}; color: {on}; }}
         button.seg.active label {{ color: {on}; }}
-        .card {{ background: {card}; border-radius: 14px; padding: 12px; }}
+        .card {{ background: {card}; border-radius: 12px; padding: 10px 14px; }}
+        button.tool-card {{ background: {card}; border-radius: 12px; padding: 10px 14px; }}
+        button.tool-card:hover {{ box-shadow: 0 0 0 2px {a}; }}
         .card entry, .card textview text {{ background: {bg}; }}
         .stamp-ok {{ color: {green}; font-size: 20pt; font-weight: bold; }}
         .stamp-missing {{ color: {red}; font-size: 20pt; font-weight: bold; }}
@@ -646,7 +750,7 @@ class App(Gtk.Window):
 
     # ---------- sidebar ----------------------------------------------------------
     def build_sidebar(self, shell):
-        side = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=0, width_request=236, margin=14)
+        side = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=0, width_request=216, margin=12)
         side.get_style_context().add_class("sidebar")
         shell.pack_start(side, False, False, 0)
         brand = Gtk.Box(spacing=10)
@@ -699,11 +803,13 @@ class App(Gtk.Window):
         side.pack_end(foot, False, False, 0)
 
     def build_main(self, shell):
-        self.right = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10, margin=16)
+        self.right = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10, margin=14)
         shell.pack_start(self.right, True, True, 0)
         row = self.row(self.right)
         row.pack_start(Gtk.Label(label="Save to"), False, False, 0)
         self.dest = Gtk.ComboBoxText()
+        for cell in self.dest.get_cells():
+            cell.set_property("ellipsize", Pango.EllipsizeMode.MIDDLE)
         self.dest.connect("changed", self.picked)
         row.pack_start(self.dest, True, True, 0)
         self.button("Other folder", self.browse, row)
@@ -742,7 +848,7 @@ class App(Gtk.Window):
         head.get_children()[-1].get_style_context().add_class("dim")
 
         self.details = Gtk.Box(spacing=0)
-        self.details.set_size_request(-1, 170)
+        self.details.set_size_request(-1, 130)
         self.log = Gtk.TextView(editable=False, wrap_mode=Gtk.WrapMode.WORD_CHAR, left_margin=8, right_margin=8, top_margin=4, cursor_visible=False)
         self.log.get_style_context().add_class("terminal")
         self.log.set_tooltip_text("Ctrl+C copies (select text or copy everything)")
@@ -753,14 +859,14 @@ class App(Gtk.Window):
         self.log_drag.add(self.log)
         self.simple = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4, margin=8)
         self.simple.get_style_context().add_class("simple-log")
-        simple_drag = Gtk.ScrolledWindow()
-        simple_drag.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
-        simple_drag.get_style_context().add_class("simple-log")
-        simple_drag.add(self.simple)
+        self.simple_drag = Gtk.ScrolledWindow()
+        self.simple_drag.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
+        self.simple_drag.get_style_context().add_class("simple-log")
+        self.simple_drag.add(self.simple)
         self.details.pack_start(self.log_drag, True, True, 0)
-        self.details.pack_start(simple_drag, True, True, 0)
+        self.details.pack_start(self.simple_drag, True, True, 0)
         self.details.show_all()
-        self.log_drag.set_no_show_all(True); simple_drag.set_no_show_all(True)
+        self.log_drag.set_no_show_all(True); self.simple_drag.set_no_show_all(True)
         self.details.set_no_show_all(True)
         self.right.pack_start(self.details, False, False, 0)
         self.set_details(self.cfg["details"])
@@ -781,7 +887,7 @@ class App(Gtk.Window):
             s = Gtk.Label(label=subtitle, xalign=0, wrap=True); s.get_style_context().add_class("dim")
             head.pack_start(s, False, False, 0)
         box.pack_start(head, False, False, 0)
-        s = Gtk.ScrolledWindow(min_content_height=300)
+        s = Gtk.ScrolledWindow(min_content_height=180)
         s.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
         s.add(box)
         self.stack.add_titled(s, key, title)
@@ -889,7 +995,7 @@ class App(Gtk.Window):
         mark_active(self.style_btns, style)
         if hasattr(self, "details_btn"): self.toggle_details(self.details.get_visible())
         self.log_drag.set_visible(style == "terminal")
-        self.simple.get_parent().set_visible(style == "simple")
+        self.simple_drag.set_visible(style == "simple")
         self.log.set_tooltip_text("Ctrl+C copies the log. It never stops a download." if style == "terminal" else "")
 
     def toggle_details(self, show=None, *_):
@@ -1008,13 +1114,14 @@ class App(Gtk.Window):
         page.pack_start(self.engine_note, False, False, 0)
         sec = Gtk.Label(label="File names", xalign=0); sec.get_style_context().add_class("section")
         page.pack_start(sec, False, False, 0)
-        page.pack_start(Gtk.Label(label="Pick a style or build your own with the buttons. The preview updates as you type.", xalign=0), False, False, 0)
+        page.pack_start(Gtk.Label(label="Pick a style or build your own with the buttons. The preview updates as you type.", xalign=0, wrap=True), False, False, 0)
         self.name_combo = {}
         for eng in ("spotdl", "ytdlp"):
             combo = Gtk.ComboBoxText()
             for pattern, label in PRESETS: combo.append(pattern, label)
             combo.set_active_id(self.cfg[eng]["name"])
             entry = self.entry(eng + ".name", self.cfg[eng]["name"])
+            entry.connect("changed", lambda *_: self.show_name())
             combo.connect("changed", lambda c, e=entry: c.get_active_id() and e.set_text(c.get_active_id()))
             self.name_combo[eng] = (combo, entry)
         self.names_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8, margin_top=8)
@@ -1028,9 +1135,9 @@ class App(Gtk.Window):
             chips.add(b)
         self.names_box.pack_start(chips, False, False, 0)
         page.pack_start(self.names_box, False, False, 0)
-        self.preview = Gtk.Label(xalign=0)
-        self.preview.get_style_context().add_class("dim")
-        self.names_box.pack_start(self.preview, False, False, 0)
+        self.name_preview = Gtk.Label(xalign=0, wrap=True)
+        self.name_preview.get_style_context().add_class("dim")
+        self.names_box.pack_start(self.name_preview, False, False, 0)
 
         self.sp_cards, self.yt_cards, self.vid_cards = [], [], []
         sec = Gtk.Label(label="Files", xalign=0); sec.get_style_context().add_class("section")
@@ -1090,25 +1197,29 @@ class App(Gtk.Window):
         return e
 
     def describe_machine(self):
+        if "profile" in self.w and self.w["profile"].get_active_id():
+            self.cfg["profile"] = self.w["profile"].get_active_id()
         n = self.auto_n()
         cores, ram = self.m["cores"], self.m["ram"] / 1e9
         self.machine_lbl.set_text(f"Your machine: {cores} thread{'s' if cores != 1 else ''}, {ram:.1f} GB memory. Automatic picks {n} song{'s' if n != 1 else ''} at a time for {'spotDL' if self.cfg['engine'] == 'spotdl' else 'yt-dlp'}.")
 
     def apply_engine_visibility(self):
         eng = self.cfg["engine"]
-        video = self.cfg["ytdlp"]["format"] in ("mp4", "mkv", "webm")
+        yt_fmt = self.w["ytdlp.format"].get_active_id() if "ytdlp.format" in self.w else self.cfg["ytdlp"]["format"]
+        video = yt_fmt in ("mp4", "mkv", "webm")
         for c in self.sp_cards: c.set_visible(eng == "spotdl")
         for c in self.yt_cards: c.set_visible(eng == "ytdlp")
         for c in self.vid_cards: c.set_visible(eng == "ytdlp" and video)
         for e, (combo, entry) in self.name_combo.items():
             for w in (combo, entry): w.set_visible(e == eng)
-        self.engine_note.set_text(f"Showing settings for {'spotDL (green)' if eng == 'spotdl' else 'yt-dlp (red)'}. Switch engines at the top left to see the other set.")
+        self.engine_note.set_text(f"Showing settings for {'spotDL' if eng == 'spotdl' else 'yt-dlp'}. Switch engines at the top left to edit the other set.")
 
     def show_name(self):
-        if not hasattr(self, "preview"): return
+        if not hasattr(self, "name_preview"): return
         eng = self.cfg["engine"]
+        fmt = self.w[eng + ".format"].get_active_id() or self.cfg[eng]["format"]
         text = re.sub(r"\{([\w-]+)\}", lambda m: SAMPLE.get(m[1], m[0]), self.name_combo[eng][1].get_text())
-        self.preview.set_text(f"Looks like: {text}.{self.w[eng + '.format'].get_active_id()}")
+        self.name_preview.set_text(f"Looks like: {text}.{fmt}")
 
     def reset_settings(self):
         if self.ask("Reset all settings?", "Engines, links, folders and looks go back to their defaults. Your downloaded songs are not touched.", "Reset"):
@@ -1127,18 +1238,21 @@ class App(Gtk.Window):
         self.toast(reason, 4)
         GLib.timeout_add(800, lambda: (subprocess.Popen([sys.executable, os.path.abspath(__file__)], start_new_session=True), self.closing(True), False)[2])
 
+    def rgba_to_hex(self, rgba):
+        return f"#{int(round(rgba.red * 255)):02x}{int(round(rgba.green * 255)):02x}{int(round(rgba.blue * 255)):02x}"
+
     def build_look(self):
-        page = self.page("look", "Look", "Songwire follows your engine's colour unless you pick your own.")
+        page = self.page("look", "Look", "Songwire adapts to your active engine unless you pick a custom accent colour.")
         combo = Gtk.ComboBoxText()
-        combo.append("auto", "Follow the engine (green for spotDL, red for yt-dlp)")
-        combo.append("custom", "My own colour")
+        combo.append("auto", "Follow active engine")
+        combo.append("custom", "Custom colour")
         combo.set_active_id("auto" if self.cfg["accent"] == "auto" else "custom")
         self.accent_color = Gtk.ColorButton()
         rgba = Gdk.RGBA(); rgba.parse(self.accent() if self.cfg["accent"] != "auto" else "#1ed760")
         self.accent_color.set_rgba(rgba)
         self.accent_color.set_visible(combo.get_active_id() == "custom")
-        combo.connect("changed", lambda c: (self.accent_color.set_visible(c.get_active_id() == "custom"), self.restyle("accent", "auto" if c.get_active_id() == "auto" else self.accent_color.get_rgba().to_string())))
-        self.accent_color.connect("color-set", lambda b: self.restyle("accent", b.get_rgba().to_string()))
+        combo.connect("changed", lambda c: (self.accent_color.set_visible(c.get_active_id() == "custom"), self.restyle("accent", "auto" if c.get_active_id() == "auto" else self.rgba_to_hex(self.accent_color.get_rgba()))))
+        self.accent_color.connect("color-set", lambda b: self.restyle("accent", self.rgba_to_hex(b.get_rgba())))
         row = Gtk.Box(spacing=8); row.add(combo); row.add(self.accent_color)
         self.card(page, "Accent colour", "Buttons, progress and the active engine.", row)
         self.w["dark"] = Gtk.Switch(active=self.cfg["dark"]); self.card(page, "Dark mode", "Light mode is the default. We like it too.", self.w["dark"])
@@ -1165,12 +1279,19 @@ class App(Gtk.Window):
         self.update_summary()
 
     def build_setup(self):
-        page = self.page("setup", "Setup", "Songwire needs a few free, open source tools. A green tick means you are ready. A red cross comes with an install button.")
+        page = self.page("setup", "Setup", "Songwire drives open source tools installed on your system. Click any tool below (or Required / Optional) to see what it does and how to install it.")
         row = self.row(page)
-        self.install_btn = self.button("Install missing", self.install_missing, row, "go", "Installs every tool with a red cross that Songwire can install itself")
+        self.install_btn = self.button("Install missing", self.install_missing, row, "go", "Installs every missing required tool that Songwire can install automatically")
         self.install_btn.set_sensitive(False)
-        self.check_btn = self.button("Check again", lambda: self.check(), row, tooltip="Looks for the tools again and updates the stamps")
-        self.stamp_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
+        self.check_btn = self.button("Check again", lambda: self.check(), row, tooltip="Re-scans your system for installed tools")
+        self.tool_filter_btns = {}
+        for fkey, flabel in (("all", "All tools"), ("required", "Required"), ("optional", "Optional")):
+            fb = pill(flabel, ("seg",), tooltip=f"Show {flabel.lower()}")
+            fb.connect("clicked", lambda _, k=fkey: self.set_tool_filter(k))
+            row.pack_end(fb, False, False, 0)
+            self.tool_filter_btns[fkey] = fb
+        mark_active(self.tool_filter_btns, self.tool_filter)
+        self.stamp_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
         page.pack_start(self.stamp_box, False, False, 0)
         sw = Gtk.Box(spacing=12)
         sw.get_style_context().add_class("card")
@@ -1189,51 +1310,113 @@ class App(Gtk.Window):
         self.button("Report a problem", lambda: self.open_url(REPO + "/issues"), row)
         self.deps = []
 
+    def set_tool_filter(self, fkey):
+        self.tool_filter = fkey
+        if hasattr(self, "tool_filter_btns"):
+            mark_active(self.tool_filter_btns, fkey)
+        self.render_stamps(self.deps)
+
+    def show_tool_info(self, d):
+        dlg = Gtk.Dialog(title=f"{d['title']} — Tool details", transient_for=self, modal=True)
+        dlg.add_buttons("Close", Gtk.ResponseType.CLOSE)
+        can_install = (not d["ok"] and d["install"] and not (d["install"] == "ffmpeg" and not shutil.which("spotdl")))
+        if can_install:
+            dlg.add_button("Install now", Gtk.ResponseType.OK)
+        dlg.set_default_size(520, -1)
+        box = dlg.get_content_area(); box.set_spacing(10); box.set_border_width(16)
+
+        head = Gtk.Box(spacing=10)
+        badge = Gtk.Label(label="Required" if d["required"] else "Optional")
+        badge.get_style_context().add_class("tag")
+        badge.get_style_context().add_class("tag-required" if d["required"] else "tag-optional")
+        title = Gtk.Label(xalign=0)
+        title.set_markup(f"<b>{GLib.markup_escape_text(d['title'])}</b>  —  {'Installed' if d['ok'] else 'Not installed'}")
+        head.pack_start(title, True, True, 0)
+        head.pack_end(badge, False, False, 0)
+        box.pack_start(head, False, False, 0)
+
+        for heading, body in (
+            ("What it does", d.get("details", d["why"])),
+            ("If missing", d.get("without", d["why"])),
+        ):
+            lbl = Gtk.Label(xalign=0); lbl.set_markup(f"<b>{heading}</b>")
+            box.pack_start(lbl, False, False, 0)
+            txt = Gtk.Label(label=body, xalign=0, wrap=True, max_width_chars=60)
+            box.pack_start(txt, False, False, 0)
+
+        status_lbl = Gtk.Label(xalign=0); status_lbl.set_markup("<b>Status on this machine</b>")
+        box.pack_start(status_lbl, False, False, 0)
+        st_text = f"Path: {d['path']}\nVersion: {d['version'] or 'unknown'}" if d["ok"] else self.install_hint(d)
+        st = Gtk.Label(label=st_text, xalign=0, wrap=True, selectable=True, max_width_chars=60)
+        st.get_style_context().add_class("dim")
+        box.pack_start(st, False, False, 0)
+
+        if d.get("cmds"):
+            cmd_lbl = Gtk.Label(xalign=0); cmd_lbl.set_markup("<b>Manual install / update commands</b>")
+            box.pack_start(cmd_lbl, False, False, 0)
+            cmd_view = Gtk.TextView(editable=False, monospace=True, left_margin=8, right_margin=8, top_margin=6, bottom_margin=6, wrap_mode=Gtk.WrapMode.WORD_CHAR)
+            cmd_view.get_buffer().set_text(d["cmds"])
+            cmd_view.get_style_context().add_class("card")
+            box.pack_start(cmd_view, False, False, 0)
+
+        box.show_all()
+        resp = dlg.run()
+        dlg.destroy()
+        if resp == Gtk.ResponseType.OK and can_install:
+            self.install_tool(d["install"])
+
     def render_stamps(self, deps):
         self.deps = deps
         if not hasattr(self, "stamp_box"): return
         for c in self.stamp_box.get_children(): self.stamp_box.remove(c)
-        missing = []
-        for d in deps:
-            box = Gtk.Box(spacing=14, margin=2)
-            box.get_style_context().add_class("card")
+        shown = [d for d in deps if self.tool_filter == "all" or (self.tool_filter == "required" and d["required"]) or (self.tool_filter == "optional" and not d["required"])]
+        for d in shown:
+            row_wrap = Gtk.Box(spacing=8)
+            info_btn = Gtk.Button(relief=Gtk.ReliefStyle.NONE)
+            info_btn.get_style_context().add_class("tool-card")
+            info_btn.set_focus_on_click(False)
+            info_btn.set_tooltip_text(f"Click for details about {d['title']}")
+            info_btn.connect("clicked", lambda _, item=d: self.show_tool_info(item))
+
+            box = Gtk.Box(spacing=12)
             stamp = Gtk.Label(label="✓" if d["ok"] else "✗")
             stamp.get_style_context().add_class("stamp-ok" if d["ok"] else "stamp-missing")
-            stamp.set_size_request(34, -1)
+            stamp.set_size_request(30, -1)
             box.pack_start(stamp, False, False, 0)
+
             text = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
             title = Gtk.Box(spacing=8)
             t = Gtk.Label(label=d["title"], xalign=0); t.get_style_context().add_class("song-title")
             tag = Gtk.Label(label="Required" if d["required"] else "Optional")
             tag.get_style_context().add_class("tag"); tag.get_style_context().add_class("tag-required" if d["required"] else "tag-optional")
-            tag.set_tooltip_text("Songwire will not download without this" if d["required"] else "Nice to have. Songwire works without it.")
             title.pack_start(t, False, False, 0); title.pack_start(tag, False, False, 0)
             text.pack_start(title, False, False, 0)
-            text.pack_start(Gtk.Label(label=d["why"], xalign=0, wrap=True, max_width_chars=70), False, False, 0)
-            status = Gtk.Label(xalign=0, wrap=True, selectable=True)
+            text.pack_start(Gtk.Label(label=d["why"], xalign=0, wrap=True, max_width_chars=62), False, False, 0)
+            status = Gtk.Label(xalign=0, wrap=True, max_width_chars=62)
             status.get_style_context().add_class("dim")
-            status.set_text(("Installed: " + (d["version"] or d["path"])) if d["ok"] else self.install_hint(d))
+            status.set_text(("Installed: " + (d["version"] or d["path"])) if d["ok"] else "Not installed — click for instructions")
             text.pack_start(status, False, False, 0)
             box.pack_start(text, True, True, 0)
+
+            info_btn.add(box)
+            row_wrap.pack_start(info_btn, True, True, 0)
+
             if not d["ok"] and d["install"]:
-                if d["install"] == "ffmpeg" and not shutil.which("spotdl"):
-                    pass
-                else:
-                    label = {"spotdl": "Install spotDL", "ytdlp": "Install yt-dlp", "ffmpeg": "Install (no sudo needed)", "deno": "Install Deno"}[d["install"]]
+                if not (d["install"] == "ffmpeg" and not shutil.which("spotdl")):
+                    label = {"spotdl": "Install spotDL", "ytdlp": "Install yt-dlp", "ffmpeg": "Install FFmpeg", "deno": "Install Deno"}[d["install"]]
                     b = Gtk.Button(label=label)
                     b.get_style_context().add_class("go" if d["required"] else "")
                     b.set_valign(Gtk.Align.CENTER)
                     b.connect("clicked", lambda _, k=d["install"]: self.install_tool(k))
-                    box.pack_start(b, False, False, 0)
-                    if d["required"]: missing.append(d)
-            box.show_all()
-            self.stamp_box.pack_start(box, False, False, 0)
+                    row_wrap.pack_start(b, False, False, 0)
+            row_wrap.show_all()
+            self.stamp_box.pack_start(row_wrap, False, False, 0)
         req_missing = [d for d in deps if d["required"] and not d["ok"]]
         installable = [d for d in req_missing if d["install"] and not (d["install"] == "ffmpeg" and not shutil.which("spotdl"))]
         self.install_btn.set_sensitive(bool(installable) and not self.running)
         self.side_status.set_text("✓ All tools ready" if not req_missing else f"⚠ {len(req_missing)} tool{'s' if len(req_missing) != 1 else ''} missing")
         self.side_status.get_style_context().remove_class("warn") if not req_missing else self.side_status.get_style_context().add_class("warn")
-        self.go_btn.set_tooltip_text("Checks your tools, then asks you to confirm" if not req_missing else "Blocked until Setup has green ticks")
+        self.go_btn.set_tooltip_text("Checks your tools, then asks you to confirm" if not req_missing else "Open Setup to install missing required tools")
         self.update_summary()
 
     def install_hint(self, d):
@@ -1254,7 +1437,8 @@ class App(Gtk.Window):
         threading.Thread(target=look, daemon=True).start()
 
     def show_latest(self, latest, deps):
-        have = next((d["version"] for d in deps if d["id"] == self.cfg["engine"]), "")
+        eng_id = "yt-dlp" if self.cfg["engine"] == "ytdlp" else "spotdl"
+        have = next((d["version"] for d in deps if d["id"] == eng_id), "")
         name = "spotDL" if self.cfg["engine"] == "spotdl" else "yt-dlp"
         if not have: self.update_lbl.set_text(f"{name} is not installed yet.")
         elif not latest: self.update_lbl.set_text(f"{name} {have} is installed. Couldn't check for a newer version (offline?).")
@@ -1283,16 +1467,19 @@ class App(Gtk.Window):
         GLib.idle_add(self.check)
         return "Tools installed. The stamps should be green now."
 
-    # ---------- advanced (nerds only) ---------------------------------------------
+    # ---------- advanced options --------------------------------------------------
     def build_advanced(self):
-        page = self.page("advanced", "Advanced", "For nerds only. Everything here is passed straight to spotDL or yt-dlp. With great power comes great responsibility.")
-        self.preview = Gtk.TextView(editable=False, wrap_mode=Gtk.WrapMode.NONE, left_margin=8, top_margin=4, monospace=True)
-        self.preview.get_style_context().add_class("mono")
-        self.preview.set_size_request(-1, 72)
+        page = self.page("advanced", "Advanced", "Direct command-line options passed to spotDL or yt-dlp. Leave these blank unless you need custom behaviour.")
+        self.cmd_preview = Gtk.TextView(editable=False, wrap_mode=Gtk.WrapMode.WORD_CHAR, left_margin=8, right_margin=8, top_margin=6, bottom_margin=6, monospace=True)
+        self.cmd_preview.get_style_context().add_class("mono")
+        cmd_scroll = Gtk.ScrolledWindow(min_content_height=72)
+        cmd_scroll.set_policy(Gtk.PolicyType.AUTOMATIC, Gtk.PolicyType.AUTOMATIC)
+        cmd_scroll.get_style_context().add_class("card")
+        cmd_scroll.add(self.cmd_preview)
         row = self.row(page)
         self.button("Copy command", self.copy_command, row)
         self.button("Refresh", self.refresh_preview, row)
-        page.pack_start(self.scroll(self.preview, 74), False, False, 0)
+        page.pack_start(cmd_scroll, False, False, 0)
         for key, title, desc in (("advanced.extra_spotdl", "Extra spotDL arguments", "Appended verbatim to every spotDL command. Example: --max-retries 10 --generate-lrc"),
                                  ("advanced.extra_ytdlp", "Extra yt-dlp arguments", "Appended verbatim to every yt-dlp command. Example: --write-info-json"),
                                  ("advanced.env", "Environment variables", "KEY=value KEY2=value2, passed to the tools. Example: SPOTIFY_CLIENT_ID=... "),
@@ -1313,7 +1500,7 @@ class App(Gtk.Window):
         self.setting(page, "advanced.fragments", "yt-dlp concurrent fragments", "Downloads a file in N parallel pieces. 0 = off. Helps on fast connections.")
         self.setting(page, "advanced.retries", "yt-dlp retries", "How many times to retry a stalled piece. More is more patient.")
         row = self.row(page)
-        self.archive_lbl = Gtk.Label(xalign=0, selectable=True)
+        self.archive_lbl = Gtk.Label(xalign=0, selectable=True, wrap=True, max_width_chars=55)
         self.archive_lbl.get_style_context().add_class("dim")
         row.pack_start(self.archive_lbl, True, True, 0)
         self.button("Clear archives", self.clear_archives, row, tooltip="Forgets which songs were downloaded, so they can download again")
@@ -1345,19 +1532,19 @@ class App(Gtk.Window):
         self.button("Reset everything", self.reset_settings, row)
 
     def copy_command(self):
-        cmd = self.preview.get_buffer().get_text(*self.preview.get_buffer().get_bounds(), False)
+        cmd = self.cmd_preview.get_buffer().get_text(*self.cmd_preview.get_buffer().get_bounds(), False)
         Gtk.Clipboard.get(Gdk.SELECTION_CLIPBOARD).set_text(cmd, -1)
         self.toast("Command copied")
 
     def refresh_preview(self):
-        if not hasattr(self, "preview"): return
+        if not hasattr(self, "cmd_preview"): return
         dest, name = self.target(), safe_name(self.list_name or "Playlist")
         archive = os.path.join(DATA, f"archive-{self.cfg['engine']}.txt")
         if self.cfg["engine"] == "spotdl":
             cmd = spotdl_command(self.cfg["spotdl"], self.cfg["advanced"], ["<links>"], self.threads(), os.path.join(dest, name + ".m3u"), archive, os.path.join(LOGDIR, "spotdl-errors.txt"), shutil.which("spotdl") or "spotdl")
         else:
             cmd = ytdlp_command(self.cfg["ytdlp"], self.cfg["advanced"], ["<links>"], archive, shutil.which("yt-dlp") or "yt-dlp")
-        self.preview.get_buffer().set_text("cd " + shlex.quote(dest) + " && \\\n  " + " ".join(shlex.quote(c) for c in cmd) + "\n")
+        self.cmd_preview.get_buffer().set_text("cd " + shlex.quote(dest) + " && \\\n  " + " ".join(shlex.quote(c) for c in cmd) + "\n")
         total = 0
         for eng in ("spotdl", "ytdlp"):
             p = os.path.join(DATA, f"archive-{eng}.txt")
@@ -1406,6 +1593,7 @@ class App(Gtk.Window):
             fname = safe_name(entry.get_text().strip(), "script.sh")
             if not fname.endswith((".sh", ".py")): fname += ".sh"
             b = view.get_buffer()
+            os.makedirs(SCRIPTS, exist_ok=True)
             with open(os.path.join(SCRIPTS, fname), "w") as f: f.write(b.get_text(*b.get_bounds(), False))
             try: os.chmod(os.path.join(SCRIPTS, fname), 0o755)
             except OSError: pass
@@ -1525,55 +1713,100 @@ class App(Gtk.Window):
 
     def tour(self, *_):
         slides = [
-            ("welcome", f"Welcome to {APP}", f"A friendly remote control for spotDL and yt-dlp. Paste a link, confirm, and your songs land in a folder with proper tags. Made by {VENDOR} with open source tools."),
-            ("engine", "Two engines, one remote", "spotDL (green) is brilliant at Spotify links and perfect tags. yt-dlp (red) does audio and video straight from YouTube. Switch at the top left any time; the icon changes colour so you always know which one is driving."),
-            ("download", "Download", "Paste one or more links, then press the big Download songs button. Songwire checks your tools, shows a summary (name, order, how many songs at a time, where to save) and only starts once you agree. Don't like the defaults? Change them in Settings."),
-            ("setup", "Setup keeps you honest", "Songwire refuses to start a download if spotDL, FFmpeg or Deno are missing, because YouTube simply says no without them. Setup shows a green tick or a red cross for each tool, with an install button on the crosses."),
-            ("details", "Details your way", "Simple shows pictures and plain words. Terminal shows every line in green on black. Press Ctrl+C to copy the log; it never stops a download. The Stop button does that."),
-            ("loading", "Grab a coffee", "While Songwire works you can still click around; it just won't let you change settings mid-download. Every ten seconds it shows a true fact about your computer, and it celebrates when the job is done."),
-            ("advanced", "Advanced is for nerds", "See the exact command, add your own arguments, proxy, cookies, and run your own scripts. It warns you first. Everything else in Songwire works without ever touching it."),
+            ("overview", "overview.svg", "How Songwire works",
+             "Songwire doesn't download media itself — it guides two open source tools (spotDL and yt-dlp), watches their progress, and translates errors into plain English.\n\nPaste a link, pick a destination folder, confirm the summary, and Songwire handles the rest.",
+             None, None),
+            ("engines", "engines.svg", "Choosing an engine",
+             "Use spotDL for Spotify links (tracks, albums, playlists) when you want audio files with full tags, cover art, and optional lyrics.\n\nUse yt-dlp for YouTube links when you want audio or video (up to 4K), chapters, or subtitles. You can switch engines anytime in the top left of the sidebar.",
+             None, None),
+            ("download", "download.svg", "1. Add links & pick a destination",
+             "Set Save to at the top of the window — choose Downloads, a connected MP3 player, or any custom folder.\n\nPaste or drag one or more links (one per line) into Download, then click Download songs. A confirmation window lets you adjust playlist name, order, starting track, and .m3u playlist creation before anything starts.",
+             "Open Download", "download"),
+            ("setup", "setup.svg", "2. Check your tools in Setup",
+             "Downloads require three tools: the engine (spotDL or yt-dlp), FFmpeg (converts and tags files), and Deno (JavaScript runtime needed by YouTube).\n\nIn Setup, filter by All tools, Required, or Optional, and click any tool card to read what it does and see exact install commands for your Linux distribution.",
+             "Open Setup", "setup"),
+            ("details", "details.svg", "3. Reading progress & logs",
+             "Click ▸ Details at the bottom to expand the live view:\n• Simple shows each track with a status mark (● working, ✓ done, ↷ skipped, ✗ failed).\n• Terminal shows raw output from the tool.\n\nPress Ctrl+C to copy the log without stopping a download. Use the Stop button to cancel safely — finished tracks are kept.",
+             None, None),
+            ("settings", "settings.svg", "4. Customizing filenames & quality",
+             "Settings controls each engine separately: file format (MP3, M4A, FLAC, Opus, or MP4/MKV/WebM), bitrate or video resolution, cover art, tags, and download concurrency.\n\nUse the filename pattern tokens to organize files automatically — the preview updates live as you type.",
+             "Open Settings", "settings"),
+            ("advanced", "advanced.svg", "5. My songs, shortcuts & Advanced",
+             "My songs copies music folders you already own to your destination (including optional .m3u playlists) with no extra tools needed.\n\nAdvanced gives you the exact command preview, custom arguments, proxies, cookies.txt, archive controls, and shell scripts. Reopen this guide anytime with the ? button in the top right.",
+             "Open My songs", "songs"),
         ]
-        d = Gtk.Dialog(title=f"Welcome to {APP}", transient_for=self, modal=True)
-        d.add_buttons("Skip", Gtk.ResponseType.CLOSE, "Next", Gtk.ResponseType.OK)
-        d.set_default_size(660, 460)
-        d.set_default_response(Gtk.ResponseType.OK)
-        box = d.get_content_area(); box.set_spacing(10); box.set_border_width(18)
-        stack = Gtk.Stack(transition_type=Gtk.StackTransitionType.SLIDE_LEFT_RIGHT, transition_duration=280, vexpand=True)
-        for key, title, text in slides:
-            vb = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12, valign=Gtk.Align.CENTER, margin=10)
-            img = Gtk.Image.new_from_file(engine_icon("spotdl" if key != "engine" else "ytdlp"))
-            img.set_pixel_size(84)
-            t = Gtk.Label(label=title); t.get_style_context().add_class("brand-title")
-            b = Gtk.Label(label=text, wrap=True, xalign=0, max_width_chars=52)
-            vb.pack_start(img, False, False, 0); vb.pack_start(t, False, False, 0); vb.pack_start(b, False, False, 0)
+        d = Gtk.Dialog(title=f"{APP} Guide", transient_for=self, modal=True)
+        d.set_default_size(620, 440)
+        box = d.get_content_area(); box.set_spacing(12); box.set_border_width(18)
+
+        stack = Gtk.Stack(transition_type=Gtk.StackTransitionType.SLIDE_LEFT_RIGHT, transition_duration=220, vexpand=True)
+        tut_dir = os.path.join(HERE, "tutorial")
+        for key, svg_file, title, text, act_label, act_page in slides:
+            vb = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12, valign=Gtk.Align.START)
+            svg_path = os.path.join(tut_dir, svg_file)
+            pb = self.pixbuf(svg_path, 520) if os.path.isfile(svg_path) else self.pixbuf(engine_icon("spotdl"), 84)
+            if pb:
+                img = Gtk.Image.new_from_pixbuf(pb)
+                img.set_halign(Gtk.Align.CENTER)
+                vb.pack_start(img, False, False, 0)
+            t = Gtk.Label(label=title, xalign=0)
+            t.get_style_context().add_class("brand-title")
+            b = Gtk.Label(label=text, wrap=True, xalign=0, max_width_chars=66)
+            vb.pack_start(t, False, False, 0)
+            vb.pack_start(b, False, False, 0)
+            if act_label and act_page:
+                ab = Gtk.Button(label=act_label, halign=Gtk.Align.START)
+                ab.connect("clicked", lambda _, p=act_page: (d.response(Gtk.ResponseType.CLOSE), self.go(p)))
+                vb.pack_start(ab, False, False, 4)
             stack.add_named(vb, key)
         box.pack_start(stack, True, True, 0)
-        dots = Gtk.Box(spacing=5, halign=Gtk.Align.CENTER)
-        box.pack_start(dots, False, False, 0)
-        labels = []
-        for _ in slides:
-            l = Gtk.Label(label="○"); labels.append(l); dots.pack_start(l, False, False, 0)
-        box.show_all()
+
+        nav_row = Gtk.Box(spacing=8)
+        skip_btn = Gtk.Button(label="Skip")
+        back_btn = Gtk.Button(label="Back")
+        next_btn = Gtk.Button(label="Next")
+        next_btn.get_style_context().add_class("go")
+        dots = Gtk.Box(spacing=2, halign=Gtk.Align.CENTER)
+        dot_btns = []
         idx = [0]
         def paint():
             stack.set_visible_child_name(slides[idx[0]][0])
-            for i, l in enumerate(labels): l.set_text("●" if i == idx[0] else "○")
-            d.get_widget_for_response(Gtk.ResponseType.OK).set_label("Let's go" if idx[0] == len(slides) - 1 else "Next")
+            for i, db in enumerate(dot_btns):
+                db.set_label("●" if i == idx[0] else "○")
+            back_btn.set_sensitive(idx[0] > 0)
+            next_btn.set_label("Done" if idx[0] == len(slides) - 1 else "Next")
+        for i in range(len(slides)):
+            db = Gtk.Button(label="○", relief=Gtk.ReliefStyle.NONE)
+            db.get_style_context().add_class("flat")
+            db.set_focus_on_click(False)
+            db.set_tooltip_text(f"Step {i + 1}: {slides[i][2]}")
+            db.connect("clicked", lambda _, step=i: (idx.__setitem__(0, step), paint()))
+            dot_btns.append(db)
+            dots.pack_start(db, False, False, 0)
+        skip_btn.connect("clicked", lambda *_: d.response(Gtk.ResponseType.CLOSE))
+        back_btn.connect("clicked", lambda *_: (idx.__setitem__(0, max(0, idx[0] - 1)), paint()))
+        def on_next(*_):
+            if idx[0] >= len(slides) - 1: d.response(Gtk.ResponseType.OK)
+            else: idx[0] += 1; paint()
+        next_btn.connect("clicked", on_next)
+        nav_row.pack_start(skip_btn, False, False, 0)
+        nav_row.pack_start(dots, True, True, 0)
+        nav_row.pack_end(next_btn, False, False, 0)
+        nav_row.pack_end(back_btn, False, False, 0)
+        box.pack_start(nav_row, False, False, 0)
+
+        box.show_all()
         paint()
-        while True:
-            r = d.run()
-            if r != Gtk.ResponseType.OK: break
-            if idx[0] == len(slides) - 1: break
-            idx[0] += 1; paint()
+        d.run()
         d.destroy()
         self.cfg["tour"] = True
         self.save_silent()
 
     def nerd_gate(self):
         if getattr(self, "nerd_ok", False): return True
-        d = Gtk.MessageDialog(transient_for=self, modal=True, message_type=Gtk.MessageType.WARNING, text="Advanced is for nerds only.")
-        d.format_secondary_text("Everything in there is handed straight to spotDL and yt-dlp, and scripts run with your permissions. You can break a download, confuse a tool, or worse. SimplStudios is not responsible for what you type in here.")
-        d.add_buttons("Back to safety", Gtk.ResponseType.CANCEL, "I'm a nerd, let me in", Gtk.ResponseType.OK)
+        d = Gtk.MessageDialog(transient_for=self, modal=True, message_type=Gtk.MessageType.WARNING, text="Open Advanced settings?")
+        d.format_secondary_text("Options here are passed directly to spotDL and yt-dlp, and custom scripts run with your user permissions. Incorrect values can cause downloads to fail.")
+        d.add_buttons("Cancel", Gtk.ResponseType.CANCEL, "Open Advanced", Gtk.ResponseType.OK)
         d.set_default_response(Gtk.ResponseType.CANCEL)
         ok = d.run() == Gtk.ResponseType.OK
         d.destroy()
@@ -1651,6 +1884,7 @@ class App(Gtk.Window):
         self.cfg["engine"] = key
         mark_active(self.engine_btns, key)
         self.fade_engine(key)
+        self.update_window_icons(key)
         self.theme()
         self.apply_engine_visibility()
         self.describe_machine()
@@ -1677,7 +1911,8 @@ class App(Gtk.Window):
         engine = self.cfg["engine"]
         bad = "Paste a Spotify or YouTube link first." if not urls else self.problem()
         if bad: return self.warn(bad)
-        deps = dependencies(engine) if not self.deps or self.deps[0]["id"] != engine else self.deps
+        eng_id = "yt-dlp" if engine == "ytdlp" else "spotdl"
+        deps = dependencies(engine) if not self.deps or self.deps[0]["id"] != eng_id else self.deps
         self.render_stamps(deps)
         missing = [d for d in deps if d["required"] and not d["ok"]]
         if missing:
@@ -1770,7 +2005,8 @@ class App(Gtk.Window):
             t = threads.get_active_id()
             count = (found[0] - int(n) + 1) if found[0] else None
             summary.set_text(f"{count if count else '?'} song{'s' if count != 1 else ''} from #{int(n)}{' (' + str(found[0]) + ' in the list)' if found[0] and n > 1 else ''} → {name.get_text() or 'Playlist'} · {order.get_active_text().split(' (')[0].lower()} · {'Automatic' if t == 'auto' else t + ' at a time'}")
-        for w in (name, order, threads, start_from): w.connect("changed", update)
+        for w in (name, order, threads): w.connect("changed", update)
+        start_from.connect("value-changed", update)
         style.connect("changed", update)
         update()
         threading.Thread(target=resolve, daemon=True).start()
@@ -1843,11 +2079,15 @@ class App(Gtk.Window):
         self.fact.set_text("Grab a coffee, this may take a while.")
         self.fact_t = time.time()
         self.show_space()
-        if hasattr(self, "install_btn"): self.install_btn.set_sensitive(not on and bool([d for d in self.deps if d["required"] and not d["ok"] and d["install"]]))
+        if hasattr(self, "install_btn"): self.install_btn.set_sensitive(not on and bool([d for d in self.deps if d["required"] and not d["ok"] and d["install"] and not (d["install"] == "ffmpeg" and not shutil.which("spotdl"))]))
 
     def child_env(self, extra=""):
         env = dict(os.environ, COLUMNS="1000", PYTHONUNBUFFERED="1", TERM="dumb")
-        for pair in shlex.split(extra or self.cfg["advanced"]["env"]):
+        try:
+            pairs = shlex.split(extra or self.cfg["advanced"]["env"])
+        except ValueError:
+            pairs = []
+        for pair in pairs:
             if "=" in pair:
                 k, v = pair.split("=", 1); env[k] = v
         return env
@@ -1923,7 +2163,7 @@ class App(Gtk.Window):
             mark.set_text({"busy": "●", "ok": "✓", "fail": "✗", "skip": "↷"}.get(state, "●"))
             mark.get_style_context().add_class({"ok": "stamp-ok", "fail": "stamp-missing"}.get(state, "dim"))
             status.set_text(note)
-            adj = self.simple.get_parent().get_vadjustment()
+            adj = self.simple_drag.get_vadjustment()
             adj.set_value(adj.get_upper() - adj.get_page_size())
         GLib.idle_add(add)
 
@@ -2008,7 +2248,7 @@ class App(Gtk.Window):
             if pending and not line.startswith(("Saved", "M3U")): pending += " " + line
         code = self.proc.wait()
         if self.stopped: return "Stopped. Finished songs were kept."
-        if code == 2 and not self.total: return "spotDL didn't understand the command. See details (Advanced users: check extra arguments)."
+        if code == 2 and not self.total: return "spotDL didn't understand the command. Check extra arguments in Advanced."
         if pending: self.fail(pending, "", "")
         self.finish_files(plan, before, old_m3u, m3u_path)
         if not self.total and not self.files_new: return "Nothing was downloaded. See details for the real reason."
@@ -2126,9 +2366,11 @@ class App(Gtk.Window):
                 if is_noise(line, adv["raw"]): continue
                 if re.search(r"already been downloaded|has already been recorded", line):
                     self.skipped += 1; self.song_row(local["title"], "skip", "already downloaded"); continue
-            if re.match(r"\[(ExtractAudio|Merger|EmbedThumbnail|Metadata|VideoConvertor|VideoRemuxer|FixupM3u8)\]", line):
-                self.stage = f"{re.match(r'\[(\w+)\]', line).group(1)}: {local['title'][:30]}"
-                self.song_row(local["title"], "busy", re.match(r"\[(\w+)\]", line).group(1).lower())
+            m_step = re.match(r"\[(ExtractAudio|Merger|EmbedThumbnail|Metadata|VideoConvertor|VideoRemuxer|FixupM3u8)\]", line)
+            if m_step:
+                step_name = m_step.group(1)
+                self.stage = f"{step_name}: {local['title'][:30]}"
+                self.song_row(local["title"], "busy", step_name.lower())
             if not is_noise(line, adv["raw"]) and not line.startswith("[download] Destination"):
                 self.say(line)
         p.wait()
@@ -2200,16 +2442,16 @@ class App(Gtk.Window):
                 old = os.path.join(root, n)
                 if not os.path.isfile(old): continue
                 rel = "/".join(re.sub(r'[<>:"\\|?*]', "_", p) for p in os.path.join(name, os.path.relpath(old, src)).split(os.sep))
-                new, size = os.path.join(music, rel), os.path.getsize(old)
+                new, fsize = os.path.join(music, rel), os.path.getsize(old)
                 if n.lower().endswith(AUDIO + VIDEO): listed.append(rel)
-                if not (os.path.exists(new) and os.path.getsize(new) == size):
-                    files.append((old, new, size)); need += size
+                if not (os.path.exists(new) and os.path.getsize(new) == fsize):
+                    files.append((old, new, fsize)); need += fsize
         if need > shutil.disk_usage(music).free - 10e6: raise OSError(f"Not enough space: {need / 1e9:.2f} GB needed")
         self.total, self.stamps, self.done_bytes, self.need = len(files), [], 0, need
         self.stage = f"Copying {len(files)} files"
         self.say(f"Copying {len(files)} file{'s' if len(files) != 1 else ''} ({size(need)})")
         failed = 0
-        for i, (old, new, size) in enumerate(files):
+        for i, (old, new, fsize) in enumerate(files):
             if self.stopped: return "Stopped. Finished files were kept."
             self.stage = f"File {i + 1} of {len(files)}"
             part = new + ".part"
@@ -2220,7 +2462,7 @@ class App(Gtk.Window):
                         out.write(chunk); self.done_bytes += len(chunk); self.progress()
                 if not self.stopped:
                     os.replace(part, new); self.done += 1; self.stamps.append(time.time())
-                    self.song_row(os.path.basename(old), "ok", size)
+                    self.song_row(os.path.basename(old), "ok", size(fsize))
             except OSError as e:
                 failed += 1; self.say(f"Skipped {os.path.basename(old)}: {e}")
             finally:

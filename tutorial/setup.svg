@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="480" height="160" viewBox="0 0 480 160">
+  <rect x="8" y="8" width="464" height="144" rx="16" fill="#f4f4f6" stroke="#dedee4" stroke-width="1.5"/>
+  <rect x="30" y="26" width="132" height="108" rx="12" fill="#ffffff" stroke="#d0d0d8" stroke-width="1.2"/>
+  <text x="96" y="54" font-family="sans-serif" font-size="13" font-weight="bold" fill="#17a34a" text-anchor="middle">✓ Ready</text>
+  <text x="96" y="78" font-family="sans-serif" font-size="12" font-weight="bold" fill="#1d1d1f" text-anchor="middle">spotDL / yt-dlp</text>
+  <text x="96" y="98" font-family="sans-serif" font-size="10.5" fill="#6e6e76" text-anchor="middle">Fetches tracks</text>
+  <text x="96" y="114" font-family="sans-serif" font-size="10.5" fill="#6e6e76" text-anchor="middle">Click for info</text>
+  <rect x="174" y="26" width="132" height="108" rx="12" fill="#ffffff" stroke="#d0d0d8" stroke-width="1.2"/>
+  <text x="240" y="54" font-family="sans-serif" font-size="13" font-weight="bold" fill="#17a34a" text-anchor="middle">✓ Ready</text>
+  <text x="240" y="78" font-family="sans-serif" font-size="12" font-weight="bold" fill="#1d1d1f" text-anchor="middle">FFmpeg</text>
+  <text x="240" y="98" font-family="sans-serif" font-size="10.5" fill="#6e6e76" text-anchor="middle">Converts audio</text>
+  <text x="240" y="114" font-family="sans-serif" font-size="10.5" fill="#6e6e76" text-anchor="middle">&amp; writes tags</text>
+  <rect x="318" y="26" width="132" height="108" rx="12" fill="#ffffff" stroke="#d0d0d8" stroke-width="1.2"/>
+  <text x="384" y="54" font-family="sans-serif" font-size="13" font-weight="bold" fill="#e0242a" text-anchor="middle">✗ Missing</text>
+  <text x="384" y="78" font-family="sans-serif" font-size="12" font-weight="bold" fill="#1d1d1f" text-anchor="middle">Deno</text>
+  <text x="384" y="98" font-family="sans-serif" font-size="10.5" fill="#6e6e76" text-anchor="middle">JS runtime</text>
+  <text x="384" y="114" font-family="sans-serif" font-size="10.5" fill="#6e6e76" text-anchor="middle">for YouTube</text>
+</svg>
