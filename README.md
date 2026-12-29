@@ -1,4 +1,4 @@
-# Songwire by SimplStudios
+# Songwire
 
 **An easy-to-use GUI for spotDL and yt-dlp on Linux.**
 
